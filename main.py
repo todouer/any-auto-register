@@ -45,7 +45,7 @@ from api.accounts import router as accounts_router
 from api.actions import router as actions_router
 from api.auth import router as auth_router
 from api.config import router as config_router
-from core.auth import AuthMiddleware
+from core.auth import AuthMiddleware, SecurityHeadersMiddleware
 from api.health import router as health_router
 from api.lifecycle import router as lifecycle_router
 from api.platform_capabilities import router as platform_capabilities_router
@@ -93,10 +93,13 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(title="Account Manager", version="2.0.0", lifespan=lifespan)
 
+app.add_middleware(SecurityHeadersMiddleware)
 app.add_middleware(AuthMiddleware)
+_cors_origins = [o.strip() for o in os.environ.get("APP_CORS_ORIGINS", "").split(",") if o.strip()]
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=_cors_origins or ["*"],
+    allow_credentials=bool(_cors_origins),
     allow_methods=["*"],
     allow_headers=["*"],
 )

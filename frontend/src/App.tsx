@@ -293,6 +293,7 @@ function LoginScreen({ onLogin }: { onLogin: (token: string) => void }) {
     try {
       const res = await fetch(API + '/auth/login', {
         method: 'POST',
+        credentials: 'include',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ password: pw }),
       })
@@ -364,14 +365,29 @@ export default function App() {
   }, [theme])
 
   useEffect(() => {
-    fetch(API + '/auth/check')
-      .then((r) => r.json())
-      .then((data) => {
-        if (!data.required) setAuthState('open')
-        else if (getAuthToken()) setAuthState('authed')
-        else setAuthState('locked')
-      })
-      .catch(() => setAuthState('open'))
+    const initAuth = async () => {
+      try {
+        const checkRes = await fetch(API + '/auth/check', { credentials: 'include' })
+        const checkData = await checkRes.json()
+        if (!checkData.required) {
+          setAuthState('open')
+          return
+        }
+        const verifyRes = await fetch(API + '/auth/verify', {
+          credentials: 'include',
+          headers: getAuthToken() ? { Authorization: `Bearer ${getAuthToken()}` } : {},
+        })
+        if (verifyRes.ok) {
+          setAuthState('authed')
+          return
+        }
+        setAuthToken('')
+        setAuthState('locked')
+      } catch {
+        setAuthState('open')
+      }
+    }
+    initAuth()
   }, [])
 
   const toggleTheme = () =>

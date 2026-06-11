@@ -1,6 +1,15 @@
 #!/bin/bash
 set -e
 
+if [ -z "$APP_PASSWORD" ]; then
+    echo "[SECURITY] 警告: 未设置 APP_PASSWORD，Web 管理界面将无需密码即可访问！"
+    echo "[SECURITY] 生产部署请务必设置: APP_PASSWORD 和 APP_SECRET"
+fi
+
+if [ -n "$APP_PASSWORD" ] && [ -z "$APP_SECRET" ]; then
+    echo "[SECURITY] 提示: 建议同时设置 APP_SECRET（随机长字符串）以增强会话令牌安全性"
+fi
+
 # 启动虚拟显示
 Xvfb :99 -screen 0 1280x800x24 -nolisten tcp &
 export DISPLAY=:99

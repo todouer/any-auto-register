@@ -137,7 +137,8 @@ services:
       - "8889:8889"   # Turnstile Solver
     environment:
       - DISPLAY=:99
-      # - APP_PASSWORD=changeme
+      - APP_PASSWORD=your-strong-password
+      - APP_SECRET=your-random-secret
     volumes:
       - ./data:/app/data
     restart: unless-stopped
@@ -154,6 +155,37 @@ docker compose up -d
 
 云服务器部署时请放行 `8000` / `6080` / `8889` 端口。
 
+### 安全与认证（服务器部署必读）
+
+对外暴露服务时**必须**设置访问密码，否则任何人都能操作你的账号池和注册任务。
+
+| 环境变量 | 必填 | 说明 |
+|----------|------|------|
+| `APP_PASSWORD` | 生产必填 | Web 管理界面登录密码 |
+| `APP_SECRET` | 强烈建议 | JWT 会话签名密钥，生成方式：`openssl rand -hex 32` |
+| `APP_SECURE_COOKIE` | HTTPS 时建议 | 设为 `true` 后 Cookie 仅通过 HTTPS 传输 |
+| `APP_TOKEN_TTL_SECONDS` | 可选 | 会话有效期，默认 86400（24 小时） |
+| `APP_CORS_ORIGINS` | 可选 | 限制跨域来源，逗号分隔 |
+| `VNC_PASSWORD` | 建议 | noVNC 远程预览密码，不设则无密码 |
+
+安全机制说明：
+
+- 登录后签发 **JWT 会话令牌**（不再把明文密码当 token 返回）
+- 支持 `Authorization: Bearer` 请求头 + `HttpOnly` Cookie（SSE 日志流自动携带 Cookie）
+- 登录接口 **15 分钟内最多 5 次**失败尝试，防暴力破解
+- 全局安全响应头（防点击劫持、MIME 嗅探等）
+- 所有 `/api/*` 接口（除健康检查与登录）均需有效会话
+
+源码部署示例：
+
+```bash
+export APP_PASSWORD='your-strong-password'
+export APP_SECRET='your-random-secret'
+python3 -m uvicorn main:app --host 0.0.0.0 --port 8000
+```
+
+生产环境建议在 Nginx / Caddy 反代层再加 HTTPS，并仅对内网或 VPN 开放 `6080`（noVNC）和 `8889`（Solver）端口。
+
 ### 源码运行
 
 > 源码包含核心注册流程与完整 provider 体系,适合二次开发和自部署。任务队列高级控制、激活码管理、支付流增强、最新平台适配的增强实现随桌面版发布。
@@ -162,7 +194,7 @@ docker compose up -d
 
 ```bash
 git clone https://github.com/lxf746/any-auto-register.git
-cd any-auto-register/account_manager
+cd any-auto-register
 
 python3 -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
@@ -173,7 +205,10 @@ cd frontend && npm install && npm run build && cd ..
 python3 -m playwright install chromium
 python3 -m camoufox fetch
 
-python3 -m uvicorn main:app --port 8000
+# 本地开发可不设密码；服务器部署请设置 APP_PASSWORD
+export APP_PASSWORD='your-strong-password'
+export APP_SECRET='your-random-secret'
+python3 -m uvicorn main:app --host 0.0.0.0 --port 8000
 ```
 
 浏览器访问 `http://localhost:8000`。前端开发模式见 [开发文档](#开发文档)。

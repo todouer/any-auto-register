@@ -51,9 +51,10 @@ COPY --from=frontend-builder /app/static ./static
 COPY docker-entrypoint.sh /docker-entrypoint.sh
 RUN chmod +x /docker-entrypoint.sh
 
-# APP_PASSWORD: 运行时通过 -e APP_PASSWORD=xxx 设置
-# 不设置则无密码保护（适用于本地使用）
+# APP_PASSWORD / APP_SECRET: 生产部署务必通过 -e 设置
+# 不设置 APP_PASSWORD 则无密码保护（仅适用于本地调试）
 ENV APP_PASSWORD=""
+ENV APP_SECRET=""
 
 EXPOSE 8000 6080 8889
 

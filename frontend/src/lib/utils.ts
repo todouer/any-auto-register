@@ -23,6 +23,7 @@ function authHeaders(): Record<string, string> {
 
 export async function apiFetch(path: string, opts?: RequestInit) {
   const res = await fetch(API + path, {
+    credentials: 'include',
     ...opts,
     headers: { 'Content-Type': 'application/json', ...authHeaders(), ...(opts?.headers || {}) },
   })
@@ -37,6 +38,7 @@ export async function apiFetch(path: string, opts?: RequestInit) {
 
 export async function apiDownload(path: string, opts?: RequestInit) {
   const res = await fetch(API + path, {
+    credentials: 'include',
     ...opts,
     headers: {
       ...(opts?.body ? { 'Content-Type': 'application/json' } : {}),

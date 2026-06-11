@@ -8,9 +8,17 @@ services:
     environment:
       - DISPLAY=:99
       - ACCOUNT_MANAGER_DATABASE_URL=sqlite:////app/data/account_manager.db
-      # 可选：设置访问密码，不设置则无密码保护
-      # - APP_PASSWORD=changeme
-      # 可选：设置 VNC 密码
+      # 生产部署必填：Web 管理界面访问密码
+      - APP_PASSWORD=changeme
+      # 建议设置：JWT 会话签名密钥（随机长字符串，openssl rand -hex 32）
+      - APP_SECRET=changeme-use-openssl-rand-hex-32
+      # HTTPS 反代后开启 Secure Cookie
+      # - APP_SECURE_COOKIE=true
+      # 可选：限制 CORS 来源（逗号分隔，设置后启用 credentials）
+      # - APP_CORS_ORIGINS=https://your-domain.com
+      # 可选：会话有效期（秒），默认 86400（24 小时）
+      # - APP_TOKEN_TTL_SECONDS=86400
+      # 可选：VNC 密码（headed 模式远程预览）
       # - VNC_PASSWORD=changeme
     volumes:
       - ./data:/app/data   # 持久化 SQLite 数据库
