@@ -27,15 +27,18 @@ WORKDIR /app
 
 # 安装 Python 依赖（包含 Solver 依赖：patchright, quart, rich）
 COPY requirements.txt ./
-RUN pip install --no-cache-dir -r requirements.txt
+# 先装 numpy 1.x 并锁定，防止其他包把 numpy 升到 2.x（2.x 要求 X86_V2 指令集，老旧/模拟 CPU 无法运行）
+RUN pip install --no-cache-dir 'numpy>=1.26.0,<2.0.0' \
+    && pip install --no-cache-dir -r requirements.txt \
+    && pip install --no-cache-dir --force-reinstall --no-deps 'numpy>=1.26.0,<2.0.0' \
+    && python -c "import numpy; assert int(numpy.__version__.split('.')[0]) < 2, numpy.__version__"
 
 # 安装 patchright/playwright 浏览器（Solver 使用）
 ENV PLAYWRIGHT_BROWSERS_PATH=/ms-playwright
 RUN playwright install --with-deps chromium
 
 # 安装 camoufox 浏览器（Solver 的 camoufox 模式使用）
-# requirements.txt 已固定 numpy<2，避免交叉构建 amd64 时 X86_V2 指令集报错
-RUN python -m camoufox fetch
+RUN python -c "import camoufox" && python -m camoufox fetch
 
 # 复制后端代码
 ARG APP_VERSION=dev
