@@ -33,9 +33,9 @@ RUN pip install --no-cache-dir -r requirements.txt
 ENV PLAYWRIGHT_BROWSERS_PATH=/ms-playwright
 RUN playwright install --with-deps chromium
 
-# Camoufox 浏览器在首次启动时由 solver_manager 自动下载（约 100MB）。
-# 不在构建阶段执行 camoufox fetch：在 Apple Silicon 等环境交叉构建 amd64
-# 镜像时，numpy 2.x 的 X86_V2 指令集要求会导致构建失败。
+# 安装 camoufox 浏览器（Solver 的 camoufox 模式使用）
+# requirements.txt 已固定 numpy<2，避免交叉构建 amd64 时 X86_V2 指令集报错
+RUN python -m camoufox fetch
 
 # 复制后端代码
 ARG APP_VERSION=dev
